@@ -24,7 +24,7 @@ def main():
     if Path(".env").exists():
         LOGGER.debug(".env file found.")
     else:
-        LOGGER.warn("Creating default .env file")
+        LOGGER.warning("Creating default .env file")
         with Path.open("./.env", 'w') as file:
             file.write(
                 """
