@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     logo: str = "logo.png"
     favicon: str = "favicon.png"
     organization: str = "example"
-    domain: str = "https://inventur.example.org"
+    domain: str = "http://localhost:8080"
     port: int = 8080
     language: str = "en"
     locale: str = "en_US.UTF-8"
