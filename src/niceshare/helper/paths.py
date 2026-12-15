@@ -8,6 +8,7 @@ import niceshare
 class SubDirs(StrEnum):
     """All Subdirectories used and created by this application."""
     CONFIG = auto()
+    DATA = auto()
     PWA = auto()
     USERS = auto()
     IMAGES = auto()

@@ -1,4 +1,6 @@
 """Data Importer for Warehouses and images."""
+from pathlib import Path
+
 import polars as pl
 from _duckdb import CatalogException, IOException
 from polars import DataFrame
@@ -7,23 +9,23 @@ from polars.exceptions import NoDataError
 from niceshare.helper.config import settings
 from niceshare.helper.images import cache_image, match_img_url
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.warehouse import Warehouse
 
 
-def read_inventory(sheet: str) -> Warehouse:
+def read_inventory(sheet: str, path: Path) -> Warehouse:
     """Creates Warehouse from an xlsx (Excel) sheet.
 
     Handles file formats: xlsx
 
     Args:
         sheet (str): The Warehouse Data File (Path)
-    
+
     Returns:
-        Warehouse: Newly created warehouse object 
+        Warehouse: Newly created warehouse object
 
     """
-    inventory = get_path(settings.data_filename)
+    inventory = get_path(settings.data_filename, SubDirs.DATA)
     # NOTE: Removed commented out part for now (not implemented file types)
     try:
         df = pl.read_excel(source=inventory.with_suffix(".xlsx"), sheet_name=sheet, engine="openpyxl", drop_empty_cols=False)

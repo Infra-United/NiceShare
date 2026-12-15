@@ -12,7 +12,7 @@ from niceshare.helper.config import settings
 from niceshare.helper.dates import convert_dates
 from niceshare.helper.i18n import i18n
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.nextcloud import Nextcloud
 from niceshare.io.warehouse import Warehouse
 from niceshare.ui.helper.calculations import get_final
@@ -38,7 +38,7 @@ async def handle_request(
 
     """
     _, _, _, year = convert_dates(request.get("dates"), string=False) 
-    excel_path = get_path(f"{settings.requests['filename']}-20{year}.xlsx")
+    excel_path = get_path(f"{settings.requests['filename']}-20{year}.xlsx", SubDirs.DATA)
     name_col = settings.form["input"].get("name")
     request_name:str = request["name"]
     overview_name:str = f"20{year}"
@@ -156,10 +156,9 @@ def write_overview(request: dict[str, str | dict[str, str]]) -> DataFrame:
                 if key in settings.form["input"].keys():
                     df.insert_column(count, pl.lit(value).alias(f"{settings.form['input'].get(key)}"))
                     count += 1
-                # TODO i18n.get("mail") does not work
-                #elif key in i18n.get("mail"):
-                #    df.insert_column(count, pl.lit(value).alias(i18n.get(f"mail.{key}")))
-                #    count += 1
+                elif key in i18n.get("mail"):
+                    df.insert_column(count, pl.lit(value).alias(i18n.get(f"mail.{key}")))
+                    count += 1
                 elif key == "edit_link":
                     df.insert_column(count, pl.lit(value).alias(i18n.get("finish.editing_link")))
     LOGGER.info("Successfully created overview sheet.")

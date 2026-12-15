@@ -6,7 +6,7 @@ from polars import DataFrame
 
 from niceshare.helper.config import settings
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.warehouse import Warehouse
 
 
@@ -14,8 +14,8 @@ class DB:
     """Database Class."""
 
     # Path constants to the file
-    INVENTORY_DB = get_path(settings.data_filename).with_suffix(".duckdb") # Duckdb file for inventory managment
-    REQUEST_DB = get_path(settings.requests["filename"]).with_suffix(".duckdb") # Duckdb file for request managment
+    INVENTORY_DB = get_path(settings.data_filename, SubDirs.DATA).with_suffix(".duckdb") # Duckdb file for inventory
+    REQUEST_DB = get_path(settings.requests["filename"], SubDirs.DATA).with_suffix(".duckdb") # Duckdb file for requests
 
     @classmethod
     def save(cls, name: str, df: DataFrame, db: Literal["inventory", "request"]) -> None:
@@ -25,8 +25,6 @@ class DB:
             name (str): Name of the inventory / request 
             df (DataFrame): Pandas Dataframe with warehouse/request data to save
             db (Literal["inventory", "request"]): Storing inventory or request data Option
-
-        #NOTE No Validation / Safeguard happens for preventing request data to be loadet into the inventory db.
 
         """
         file = cls.INVENTORY_DB if db == "inventory" else cls.REQUEST_DB
@@ -54,8 +52,7 @@ class DB:
             raise FileNotFoundError
             
         with duckdb.connect(database=file, read_only=True) as con:
-            # Creates Polar Dataframe from read-only duckdb database 
-            # TODO WHY, why is this so cursed
-            df = con.query(f"SELECT * FROM {name}").pl() #Possible SQL injection vector through string-based query construction
+            # Creates Polar Dataframe from read-only duckdb database
+            df = con.query(f"SELECT * FROM {name}").pl() # Possible SQL injection vector through string-based query construction
             return Warehouse(name, df)
 

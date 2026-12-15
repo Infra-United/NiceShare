@@ -7,7 +7,7 @@ from nicegui.elements.toggle import Toggle
 from slugify import slugify
 
 from niceshare.helper.config import settings
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.cache import Cache
 from niceshare.io.warehouse import Warehouse
 from niceshare.io.wiki import MenuItem, WikiChapter
@@ -40,7 +40,7 @@ def create_layout(
 
     # Header
     with ui.header().classes("fixed max-sm:hidden h-[56px] bg-primary flex-nowrap m-0 pr-3 p-0 items-center"):
-        img = ui.image(source=get_path(settings.logo)).classes("h-full m-0 p-0 w-[56px]")
+        img = ui.image(source=get_path(settings.logo, SubDirs.DATA)).classes("h-full m-0 p-0 w-[56px]")
         img.on("click", lambda: ui.navigate.to("/"))
         ui.label(str(settings.title).upper()).classes("text-secondary w-[161px] max-lg:hidden text-bold text-xl")
         main_menu(ld, rd if wiki_menu else None, classes="stretch h-full")
