@@ -7,7 +7,7 @@ from nicegui.elements.markdown import Markdown
 
 from niceshare.helper.config import settings
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 
 
 def render_markdown(text: str|None = "") -> Markdown:
@@ -36,7 +36,7 @@ def read_page_files() -> Generator[tuple[str, str]]:
         if not isinstance(page_conf, dict) or (not idx == 0 and not page_conf.get("display")):
             continue
         label = page_conf.get("label")
-        path = get_path(page_conf.get("path"), "pages")
+        path = get_path(page_conf.get("path"), SubDirs.PAGES)
         try:
             with Path.open(path, "r") as f: 
                 LOGGER.debug(f"Reading {label} from content of {path}...")

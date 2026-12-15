@@ -5,7 +5,7 @@ from nicegui import app, json, ui
 from slugify import slugify
 
 from niceshare.helper.config import settings
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 
 
 def get_magic_link() -> str:
@@ -26,7 +26,7 @@ def load_data_from_magic_link(new_id: str) -> None:
 
     """
     try:
-        with Path.open(get_path(f"storage-user-{new_id}.json", "users"), "r") as f:
+        with Path.open(get_path(f"storage-user-{new_id}.json", SubDirs.USERS), "r") as f:
             app.storage.user.update(json.loads(f.read()))
             app.storage.browser.update({"id": new_id})
             ui.navigate.reload()

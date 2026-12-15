@@ -15,7 +15,7 @@ from slugify import slugify
 from niceshare.helper.config import settings
 from niceshare.helper.i18n import i18n
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.cache import Cache
 from niceshare.io.excel import handle_request
 from niceshare.io.mail import RequestType, send_mail
@@ -150,7 +150,7 @@ async def submit_form(request: ObservableDict, warehouses: list[Warehouse], dele
         request.update({"request": time.time()})
 
     try:
-        dl_path = get_path(f"{settings.organization}-{request.get('name')}.xlsx", "lists")
+        dl_path = get_path(f"{settings.organization}-{request.get('name')}.xlsx", SubDirs.LISTS)
         await handle_request(request, warehouses, dl_path, True)
         await nicegui.run.io_bound(
             lambda: send_mail(
@@ -167,7 +167,7 @@ async def submit_form(request: ObservableDict, warehouses: list[Warehouse], dele
             await nicegui.run.io_bound(
                 lambda exc=e: send_mail(request, request_type=RequestType.failure, exception=exc)
             )
-            cache.update({"finish": i18n.get("finish.failure_success")})
+            request.update({"finish": i18n.get("finish.failure_success")})
         except socket.gaierror:
-            cache.update({"finish": i18n.get("finish.mail_exception")})
+            request.update({"finish": i18n.get("finish.mail_exception")})
             LOGGER.exception("The mailserver is unreachable. Try again later.")

@@ -8,10 +8,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict, YamlConfigSettin
 
 from niceshare.cli import ARGS
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 
-CONFIG_FILE: Path = get_path(ARGS.config_file) #The User created config file 
-DEFAULT_CONFIG_FILE: Path = get_path("default_config.yml") #Default fallback file
+CONFIG_FILE: Path = get_path(ARGS.config_file, SubDirs.CONFIG) #The User created config file
+DEFAULT_CONFIG_FILE: Path = get_path("default_config.yml", SubDirs.CONFIG) #Default fallback file
 
 
 class Settings(BaseSettings):

@@ -17,7 +17,7 @@ from starlette.requests import ClientDisconnect
 from niceshare.cli import ARGS
 from niceshare.helper.config import settings
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.ui.helper.validators import IMG_URL_REGEX
 
 
@@ -79,7 +79,7 @@ def _construct_img_path(subfolder: str, filename: str, file_extension: str) -> P
         filename (str): The name of the file (without extension)
         file_extension(str): The file extension (eg. .png)
     """
-    return get_path(f"{slugify(subfolder)}/{slugify(filename)}.{file_extension}", "images")
+    return get_path(f"{slugify(subfolder)}/{slugify(filename)}.{file_extension}", SubDirs.IMAGES)
 
 
 async def upload_img(warehouse_name:str, event: UploadEventArguments, data:dict) -> None:
@@ -144,8 +144,8 @@ async def cache_image(url_dict: dict[str, str], subfolder:str, filename: str, th
             response = await nicegui.run.io_bound(httpx.get,url_dict["url"], timeout=5)
             if response.status_code == 200 and response.headers["content-type"].startswith("image"):
                 image = Image.open(BytesIO(response.content))
-                if not get_path(subfolder, "images").is_dir():
-                    Path.mkdir(get_path(subfolder, "images"))
+                if not get_path(subfolder, SubDirs.IMAGES).is_dir():
+                    Path.mkdir(get_path(subfolder, SubDirs.IMAGES))
                 image.save(path)
                 make_thumbnail(path, thumbnail_size)
                 LOGGER.info(f"Successfully downloaded image from {url_dict['url']} and saved to {path}")

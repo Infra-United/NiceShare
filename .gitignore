@@ -164,7 +164,7 @@ cython_debug/
 _files
 .venv
 /files/
-!/files/locales/
+!/locales/
 /.idea/
 /uv.lock
 notes 

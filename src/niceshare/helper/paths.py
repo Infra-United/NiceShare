@@ -1,31 +1,39 @@
 """Path Enforcment module."""
+from enum import StrEnum, auto
 from pathlib import Path
-from typing import Literal
 
 import niceshare
 
-#TODO Move creation rules from main.py here as well
-DIRS = ["users", "images", "locales", "lists", "pages"] #Directorys that need to be created
+
+class SubDirs(StrEnum):
+    """All Subdirectories used and created by this application."""
+    CONFIG = auto()
+    PWA = auto()
+    USERS = auto()
+    IMAGES = auto()
+    LOCALES = auto()
+    LISTS = auto()
+    PAGES = auto()
 
 def ensure_directory_structure(warehouse_names: list[str]) -> None:
-    """Creates any missing directorys.
+    """Creates any missing directories.
 
     Args:
         warehouse_names (list[str]): List of all warehouse names 
     
     """
-    for d in DIRS:
+    for d in SubDirs:
         d = get_path(d)
         if not d.exists():
             Path.mkdir(d)
-        if d == "images":
+        if d == SubDirs.IMAGES:
             for w in warehouse_names:
-                w_dir = get_path(w, "images")
+                w_dir = get_path(w, SubDirs.IMAGES)
                 if not w_dir.is_dir():
                     Path.mkdir(w_dir)
 
 
-def get_path(filename: str, subdir: Literal["users", "images", "locales", "lists", "pages"] | None = None) -> Path:
+def get_path(filename: str, subdir: SubDirs | None = None) -> Path:
     """Returns a full filepath based on the name (with suffix) and a subdirectory (or none) to search in.
 
     Args:
@@ -37,6 +45,6 @@ def get_path(filename: str, subdir: Literal["users", "images", "locales", "lists
     
     """
     if subdir is not None:
-        return Path(niceshare.__file__).parent.parent.parent.joinpath(f"files/{subdir}/{filename}")
+        return Path(niceshare.__file__).parent.parent.parent.joinpath(f"{subdir}/{filename}")
     else:
-        return Path(niceshare.__file__).parent.parent.parent.joinpath(f"files/{filename}")
+        return Path(niceshare.__file__).parent.parent.parent.joinpath(f"{filename}")

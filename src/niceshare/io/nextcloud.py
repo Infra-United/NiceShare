@@ -8,7 +8,7 @@ from webdav4.client import Client
 
 from niceshare.helper.config import settings
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 
 
 class NextcloudSettings(BaseSettings):
@@ -83,7 +83,7 @@ class Nextcloud(Client):
         if key in ["inventory", "logo"]:
             local = get_path(Path(file).name)
         else:
-            local = get_path(Path(file).name, "pages")
+            local = get_path(Path(file).name, SubDirs.PAGES)
         remote = "/".join((self.remote_dir, file))
         try:
             if self.exists(remote):

@@ -12,7 +12,7 @@ from slugify import slugify
 from niceshare.helper.config import settings
 from niceshare.helper.images import cache_base64_img, cache_image, match_img_url
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 
 WIKI_ROOT = slugify(settings.help["label"])
 
@@ -71,7 +71,7 @@ class WikiChapter(MenuItem):
 
 async def pull_wiki() -> None:
     """Pulls the wiki content from remote url and saves locally."""
-    file = get_path(settings.help["path"], "pages")
+    file = get_path(settings.help["path"], SubDirs.PAGES)
     url = settings.help["url"]
     try:
         async with httpx.AsyncClient() as client:
@@ -89,7 +89,7 @@ async def read_wiki() -> Wiki:
         Wiki: The Parsed Wiki content
     
     """
-    file = get_path(settings.help["path"], "pages")
+    file = get_path(settings.help["path"], SubDirs.PAGES)
     try:
         with Path.open(file, "r") as f:
             content = str(f.read())

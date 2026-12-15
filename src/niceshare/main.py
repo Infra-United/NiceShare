@@ -10,8 +10,9 @@ from nicegui import app, ui
 
 from niceshare.cli import ARGS
 from niceshare.helper.config import settings
+from niceshare.helper.env import create_default_env
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.load_data import load_data_from_dav, load_wiki_from_dav
 from niceshare.ui.root import root
 
@@ -19,33 +20,10 @@ from niceshare.ui.root import root
 def main():
     """Main Function. Retrieves Data and starts the UI.
 
-    Creates base files if they are missing and nextcloud is disabled.
+    Creates base files if they are missing or nextcloud is disabled.
     """
-    if Path(".env").exists():
-        LOGGER.debug(".env file found.")
-    else:
-        LOGGER.warning("Creating default .env file")
-        with Path.open("./.env", 'w') as file:
-            file.write(
-                """
-                    #.env
-                    # Nextcloud
-                    NEXTCLOUD_TOKEN=my-super-secret-nextcloud-app-token
-                    NEXTCLOUD_USER=exampleuser
-                    NEXTCLOUD_DOMAIN=cloud.example.org
-
-                    # UI
-                    UI_STORAGE_SECRET=somerandomstringlongenoughtobesafe
-                    UI_ADMIN_PASSWORD="some password you will use to log in to admin panel"
-                    UI_AUTH_SECRET=somerandomstringlongerthan32characters
-
-                    # Mail
-                    MAIL_USER=user@example.org
-                    MAIL_PORT=465
-                    MAIL_PASSWORD="my super secret mail password"
-                    MAIL_DOMAIN=mailserver.example.org
-                """
-            )
+    env_file = get_path(".env", SubDirs.CONFIG)
+    LOGGER.debug(f"Found .env_file @ {env_file}") if env_file.exists() else create_default_env(env_file)
 
     if ARGS.no_nextcloud:
         # Creating default files if they do not exist
@@ -63,9 +41,7 @@ def main():
     warehouses, pages = asyncio.run(load_data_from_dav())
     
     # Load wiki if enabled
-    if settings.help["wiki"]:
-        wiki = asyncio.run(load_wiki_from_dav())
-    else: wiki = None
+    wiki =  asyncio.run(load_wiki_from_dav()) if settings.help["wiki"] else None
 
     load_dotenv()
     LOGGER.debug(dotenv_values())
@@ -75,16 +51,16 @@ def main():
     
     locale.setlocale(locale.LC_TIME, settings.locale)
     storage_secret = os.environ["UI_STORAGE_SECRET"]
-    os.environ.setdefault("NICEGUI_STORAGE_PATH", str(get_path("users")))
+    os.environ.setdefault("NICEGUI_STORAGE_PATH", str(get_path(SubDirs.USERS)))
 
-    app.add_static_file(local_file=get_path("manifest.json"), url_path="/helpers/manifest.json", strict=False)
-    app.add_static_file(local_file=get_path("service_worker.js"), url_path="/helpers/service_worker.js", strict=False)
+    app.add_static_file(local_file=get_path("manifest.json", SubDirs.PWA), url_path="/helpers/manifest.json", strict=False)
+    app.add_static_file(local_file=get_path("service_worker.js", SubDirs.PWA), url_path="/helpers/service_worker.js", strict=False)
     app.add_static_file(local_file=get_path("favicon.png"), url_path="/favicon.ico", strict=False)
 
-    Path("./files/splash/").mkdir(exist_ok=True,parents=True)
-    Path("./files/icons/").mkdir(exist_ok=True,parents=True)
-    app.add_static_files("/splash/", get_path("splash")) 
-    app.add_static_files("/icons/", get_path("icons"))
+    Path("./pwa/splash/").mkdir(exist_ok=True,parents=True)
+    Path("./pwa/icons/").mkdir(exist_ok=True,parents=True)
+    app.add_static_files("/splash/", get_path("splash", SubDirs.PWA))
+    app.add_static_files("/icons/", get_path("icons", SubDirs.PWA))
     ui.run(
         root=lambda: root(warehouses, pages, wiki),
         language=settings.language,
