@@ -23,15 +23,15 @@ def ensure_directory_structure(warehouse_names: list[str]) -> None:
         warehouse_names (list[str]): List of all warehouse names 
     
     """
-    for d in SubDirs:
-        d = get_path(d)
-        if not d.exists():
-            Path.mkdir(d)
-        if d == SubDirs.IMAGES:
-            for w in warehouse_names:
-                w_dir = get_path(w, SubDirs.IMAGES)
-                if not w_dir.is_dir():
-                    Path.mkdir(w_dir)
+    for subdir in SubDirs:
+        subdir = get_path(subdir)
+        if not subdir.exists():
+            Path.mkdir(subdir)
+        if subdir == SubDirs.IMAGES:
+            for warehouse in warehouse_names:
+                warehouse_dir = get_path(warehouse, SubDirs.IMAGES)
+                if not warehouse_dir.is_dir():
+                    Path.mkdir(warehouse_dir)
 
 
 def get_path(filename: str, subdir: SubDirs | None = None) -> Path:
