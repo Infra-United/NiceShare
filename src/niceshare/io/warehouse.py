@@ -66,7 +66,7 @@ class Warehouse(MenuItem):
                 pl.col(COLUMNS["count"]).alias(COLUMNS["total"]).cast(pl.Int64, strict=False),
             ]
         )
-        if COLUMNS["total_weight"] not in df.COLUMNS:
+        if COLUMNS["total_weight"] not in df.columns:
             df.insert_column(1, (pl.col(COLUMNS["count"]) * pl.col(COLUMNS["weight"])).alias(COLUMNS["total_weight"]))
         else:
             df.with_columns(pl.col(COLUMNS["count"]) * pl.col(COLUMNS["weight"]).alias(COLUMNS["total_weight"]))
