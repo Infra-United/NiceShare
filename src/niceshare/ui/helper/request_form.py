@@ -1,3 +1,4 @@
+"""Request Form Module."""
 import datetime
 import socket
 import time
@@ -14,28 +15,37 @@ from slugify import slugify
 from niceshare.helper.config import settings
 from niceshare.helper.i18n import i18n
 from niceshare.helper.logger import LOGGER
-from niceshare.helper.paths import get_path
+from niceshare.helper.paths import SubDirs, get_path
 from niceshare.io.cache import Cache
 from niceshare.io.excel import handle_request
-from niceshare.io.mail import send_mail, RequestType
+from niceshare.io.mail import RequestType, send_mail
 from niceshare.io.warehouse import Warehouse
 from niceshare.ui.helper.magic_links import get_magic_link
-from niceshare.ui.helper.validators import validate_mail, INPUT_VALIDATION, validate_number
+from niceshare.ui.helper.validators import INPUT_VALIDATION, validate_mail, validate_number
 
 
+# TODO Form behaves weirdly, does not show up on sufficently large screens without some resize / refresh event
 class Form:
+    """Default Form for Requests."""
     def __init__(self):
+        """Form init."""
         self.inputs: list[Input] = []
         self.checks: list[Checkbox] = []
         self.dates: Date = ui.date()
         self.request: ObservableDict = Cache.form()
 
     def validate(self) -> bool:
+        """Validates the correctness of the form.
+
+        Returns:
+            bool: If the form is valid, False otherwise
+
+        """
         with suppress(NameError):
-            if any([not i.validate() for i in self.inputs]):
+            if any(not i.validate() for i in self.inputs):
                 ui.notify(i18n.get("form.please_fill_field"))
                 return False
-            elif any([not c.value for c in self.checks]):
+            elif any(not c.value for c in self.checks):
                 ui.notify(i18n.get("form.please_check_boxes"))
                 return False
             elif self.dates.value is None:
@@ -45,7 +55,13 @@ class Form:
                 return True
         return False
 
-    def create(self, warehouses: list[Warehouse]):
+    def create(self, warehouses: list[Warehouse]) -> None:
+        """Creates a new form.
+
+        Args:
+            warehouses (list[Warehouse]): A list of available warehouses 
+
+        """
         with ui.dialog() as delete_dialog:
             with ui.card():
                 ui.label(i18n.get("finish.are_you_sure").upper()).classes("w-full pt-2 text-center tracking-widest")
@@ -67,7 +83,7 @@ class Form:
                 dates_label.classes("w-full pt-2 text-center tracking-widest")
                 dates = self.dates.classes("w-full h-full p-0").props("range minimal flat")
                 dates.move(column)
-                dates.props[":options"] = f'date => date >= "{datetime.date.today():%Y/%m/%d}"'
+                dates.props[":options"] = f'date => date >= "{datetime.date.today():%Y/%m/%d}"' #TODO tz stuff again
                 dates.props("color=secondary text-color=primary")
                 dates.bind_value(self.request, "dates")
 
@@ -107,32 +123,51 @@ class Form:
             submit.bind_icon_from(self.request, "request", backward=lambda v: "save" if v else "outgoing_mail")
 
 
-async def submit_form(cache: ObservableDict, warehouses: list[Warehouse], delete:bool = False) -> None:
-    is_update = True if cache.get("request") else False
-    cache.update({"finish": i18n.get("finish.processing")})
+async def submit_form(request: ObservableDict, warehouses: list[Warehouse], delete:bool = False) -> None:
+    """Submits the filled form and sends email notification.
+
+    Sends a mail to organization and user on success. Sends a failure mail to system admin on failure.
+    Displays Extra Message on complete failure (processing and email server down).
+
+    Args:
+        request (ObservableDict): Form Data
+        warehouses (list[Warehouse]):  List of warehouses
+        delete:bool = False: Whether to delete the request
+
+    """
+    is_update = True if request.get("request") else False
+    request.update({"finish": i18n.get("finish.processing")})
     ui.navigate.to(f"/{slugify(settings.finish['label'])}")
     magic_link = get_magic_link()
-    cache.update({"edit_link": magic_link})
-    cache.update({"update": time.time()} if is_update and not delete else {"delete": time.time()} if delete else {"request": time.time()})
+    request.update({"edit_link": magic_link})
+    LOGGER.debug(request)
+    # Updates timestamps for actions
+    if (is_update and not delete):
+        request.update({"update": time.time()}) 
+    elif delete:
+        request.update({"delete": time.time()})
+    else:
+        request.update({"request": time.time()})
+
     try:
-        dl_path = get_path(f"{settings.organization}-{cache.get('name')}.xlsx", "lists")
-        await handle_request(cache, warehouses, dl_path, delete)
+        dl_path = get_path(f"{settings.organization}-{request.get('name')}.xlsx", SubDirs.LISTS)
+        await handle_request(request, warehouses, dl_path, True)
         await nicegui.run.io_bound(
             lambda: send_mail(
-                cache,
-                request_type=RequestType.update if is_update else RequestType.delete if delete else RequestType.request,
+                request,
+                request_type=RequestType.update if is_update else (RequestType.delete if delete else RequestType.request),
                 filename=dl_path,
             )
         )
-        cache.update({"download": str(dl_path)})
-    except Exception as exception:
-        cache.update({"finish": i18n.get("finish.failure_mail")})
+        request.update({"download": str(dl_path)})
+    except Exception as e:
+        request.update({"finish": i18n.get("finish.failure_mail")})
         try:
-            LOGGER.exception(exception)
+            LOGGER.exception(e)
             await nicegui.run.io_bound(
-                lambda: send_mail(cache, request_type=RequestType.failure, exception=exception)
+                lambda exc=e: send_mail(request, request_type=RequestType.failure, exception=exc)
             )
-            cache.update({"finish": i18n.get("finish.failure_success")})
+            request.update({"finish": i18n.get("finish.failure_success")})
         except socket.gaierror:
-            cache.update({"finish": i18n.get("finish.mail_exception")})
+            request.update({"finish": i18n.get("finish.mail_exception")})
             LOGGER.exception("The mailserver is unreachable. Try again later.")
